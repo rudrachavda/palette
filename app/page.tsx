@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, ReactNode } from 'react';
+import { useState, ReactNode, useEffect } from 'react';
 import { parseColor, generatePalette, toHex } from '@/lib/colorUtils';
 import { useColorHistory, HistoryItem } from '@/hooks/useColorHistory';
 import { useSavedColors, SavedItem } from '@/hooks/useSavedColors';
@@ -15,6 +15,7 @@ import HistoryPanel from '@/components/palette/HistoryPanel';
 import SavedPanel from '@/components/palette/SavedPanel';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Clock, Heart, X } from 'lucide-react';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 export default function Home() {
   const [palette, setPalette] = useState<ExtendedPaletteItem[] | null>(null);
@@ -23,8 +24,21 @@ export default function Home() {
   const [displayMode, setDisplayMode] = useState<'hex' | 'rgb'>('hex');
   const [sidebarTab, setSidebarTab] = useState<null | 'history' | 'saved'>(null);
 
+  const isMobile = useIsMobile();
+
   const { history, addToHistory, removeFromHistory, clearHistory } = useColorHistory();
   const { saved, saveColor, unsaveColor, isSaved, reorderSaved } = useSavedColors();
+
+  useEffect(() => {
+    if (isMobile && sidebarTab) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isMobile, sidebarTab]);
 
   const applyPalette = (rawPalette: ExtendedPaletteItem[], hexValue: string) => {
     // Normalize palette items to always have .hex on them for MiniPalette
@@ -189,13 +203,16 @@ export default function Home() {
         <AnimatePresence>
           {sidebarOpen && (
             <motion.aside
-              initial={{ width: 0, opacity: 0 }}
-              animate={{ width: 320, opacity: 1 }}
-              exit={{ width: 0, opacity: 0 }}
-              transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-              className="border-l border-zinc-100 bg-white overflow-hidden shrink-0 sticky top-14 h-[calc(100vh-3.5rem)]"
+              initial={isMobile ? { x: '100%' } : { width: 0, opacity: 0 }}
+              animate={isMobile ? { x: 0 } : { width: 320, opacity: 1 }}
+              exit={isMobile ? { x: '100%' } : { width: 0, opacity: 0 }}
+              transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+              className={isMobile
+                ? "fixed inset-0 z-[100] bg-white overflow-hidden"
+                : "border-l border-zinc-100 bg-white overflow-hidden shrink-0 sticky top-14 h-[calc(100vh-3.5rem)]"
+              }
             >
-              <div className="w-[320px] h-full flex flex-col">
+              <div className={`${isMobile ? 'w-full' : 'w-[320px]'} h-full flex flex-col`}>
                 <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-100">
                   <p className="text-sm font-semibold text-zinc-800">
                     {sidebarTab === 'history' ? 'History' : 'Saved Colors'}
