@@ -16,6 +16,9 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Palette",
   description: "Explore any color, instantly.",
+  icons: {
+    icon: "/p4lette.svg",
+  },
 };
 
 export default function RootLayout({
